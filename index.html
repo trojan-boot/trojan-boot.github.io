@@ -18,8 +18,27 @@
       window.history.replaceState(null, '', l.pathname.slice(0, -1) + decoded + l.hash);
     }
   }(window.location));
+  if (window.self !== window.top) {
+    const root = document.documentElement
+    root.classList.add('tower-device-preview')
+    const updatePreviewFocus = () => {
+      root.classList.toggle('tower-device-preview-focused', document.hasFocus())
+    }
+    window.addEventListener('focus', updatePreviewFocus)
+    window.addEventListener('blur', updatePreviewFocus)
+    updatePreviewFocus()
+  }
 </script>
-<script src="https://quge5.com/88/tag.min.js" data-zone="322363" async data-cfasync="false"></script>
+<script>
+  if (window.self === window.top && location.hostname === 'trojan-boot.github.io') {
+    const tag = document.createElement('script')
+    tag.setAttribute('data-cfasync', 'false')
+    tag.dataset.zone = '322363'
+    tag.async = true
+    tag.src = 'https://quge5.com/88/tag.min.js'
+    document.head.appendChild(tag)
+  }
+</script>
 <meta name="description" content="Tower plays the films, home videos and music on a machine you already own. Self-hosted Android client and web player for your own home media server — nothing about what you watch leaves the house.">
 <meta name="keywords" content="Tower, self-hosted media server, home media server, personal media streaming, Android media player, Plex alternative, Jellyfin alternative, private home server app">
 <meta name="theme-color" content="#0A0A0C">
@@ -63,8 +82,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Narrow:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/assets/index-DHxkjiz2.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-CjqOb73R.css">
+  <script type="module" crossorigin src="/assets/index-DpY-DFBn.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-ChR0lgAD.css">
 </head>
 <body>
 <div id="root"></div>
