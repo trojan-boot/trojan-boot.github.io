@@ -30,7 +30,10 @@
   }
 </script>
 <script>
-  if (window.self === window.top && location.hostname === 'trojan-boot.github.io') {
+  // Keep the document-wide ad tag on the landing page. Player routes use
+  // a fresh document so the tag cannot intercept playback or fullscreen.
+  if (window.self === window.top && location.hostname === 'trojan-boot.github.io' && location.pathname === '/') {
+    document.documentElement.dataset.towerLandingAds = 'true'
     const tag = document.createElement('script')
     tag.setAttribute('data-cfasync', 'false')
     tag.dataset.zone = '322363'
@@ -82,8 +85,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Narrow:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/assets/index-Bif6UuKk.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-4yAhh63v.css">
+  <script type="module" crossorigin src="/assets/index-B2JzuHte.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-Ceya7-Sw.css">
 </head>
 <body>
 <div id="root"></div>
