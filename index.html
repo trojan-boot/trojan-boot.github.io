@@ -18,16 +18,6 @@
       window.history.replaceState(null, '', l.pathname.slice(0, -1) + decoded + l.hash);
     }
   }(window.location));
-  if (window.self !== window.top) {
-    const root = document.documentElement
-    root.classList.add('tower-device-preview')
-    const updatePreviewFocus = () => {
-      root.classList.toggle('tower-device-preview-focused', document.hasFocus())
-    }
-    window.addEventListener('focus', updatePreviewFocus)
-    window.addEventListener('blur', updatePreviewFocus)
-    updatePreviewFocus()
-  }
 </script>
 <script>
   // Keep the document-wide ad tag on the landing page. Player routes use
@@ -85,8 +75,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Narrow:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/assets/index-DvJ5h46M.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-BIKLzOZv.css">
+  <script type="module" crossorigin src="/assets/index-C81tqjbY.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-CmC66gLM.css">
 </head>
 <body>
 <div id="root"></div>
