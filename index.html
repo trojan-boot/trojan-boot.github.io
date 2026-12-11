@@ -18,12 +18,37 @@
       window.history.replaceState(null, '', l.pathname.slice(0, -1) + decoded + l.hash);
     }
   }(window.location));
+
+  // Inside the landing page's phone: this document is the real Browse screen, framed. It gets its
+  // own scrollbar treatment so the handset does not show a desktop scrollbar, and the thumb only
+  // appears once the frame actually has focus — an always-visible one reads as chrome bolted onto
+  // the mock-up rather than part of the screen. Styles live beside the hero in landing.css.
+  if (window.self !== window.top) {
+    const root = document.documentElement
+    root.classList.add('tower-device-preview')
+    const updatePreviewFocus = () => {
+      root.classList.toggle('tower-device-preview-focused', document.hasFocus())
+    }
+    window.addEventListener('focus', updatePreviewFocus)
+    window.addEventListener('blur', updatePreviewFocus)
+    updatePreviewFocus()
+  }
 </script>
 <script>
-  // Keep the document-wide ad tag on the landing page. Player routes use
-  // a fresh document so the tag cannot intercept playback or fullscreen.
-  if (window.self === window.top && location.hostname === 'trojan-boot.github.io' && location.pathname === '/') {
-    document.documentElement.dataset.towerLandingAds = 'true'
+  // The document-wide ad tag runs on every screen EXCEPT the ones that play video: the tag can
+  // open a popunder on any click and can take fullscreen, and neither may happen over a player.
+  // A player screen is therefore served from its own ad-free document, and App forces a fresh
+  // document when the viewer crosses the boundary.
+  //
+  // Must stay in step with src/ads.ts, which the playback tests assert against this list. It is
+  // duplicated rather than imported because this has to decide before the bundle loads.
+  //
+  // The path is already the real one here: the 404 restore above runs first.
+  const adFreeScreen = (path) => path === '/browse' || path === '/shorts' ||
+    path.indexOf('/watch/') === 0 || path.indexOf('/party/') === 0
+  if (window.self === window.top && location.hostname === 'trojan-boot.github.io'
+      && !adFreeScreen(location.pathname)) {
+    document.documentElement.dataset.towerAds = 'true'
     const tag = document.createElement('script')
     tag.setAttribute('data-cfasync', 'false')
     tag.dataset.zone = '322363'
@@ -75,8 +100,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Narrow:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/assets/index-DidErnsd.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-CmC66gLM.css">
+  <script type="module" crossorigin src="/assets/index-C8NprgFC.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-BwWHyQcu.css">
 </head>
 <body>
 <div id="root"></div>
