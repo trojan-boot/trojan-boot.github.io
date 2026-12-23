@@ -40,6 +40,22 @@ let credentials = { token: null, profileId: null }
 const AD_HOSTS = /(^|\.)(quge5|e2ertt|uplcm|monetag|propellerads|profitableratecpm)\.com$/i
 let adsBlocked = false
 
+/*
+ * PHASE 9.9A.2 ISOLATION (staging only). When the page tells us an isolated
+ * origin, the worker attaches credentials ONLY to that origin and refuses to
+ * let a credentialed media request follow a redirect -- so the Authorization /
+ * X-Profile-Id header can never reach another origin. Null (production) leaves
+ * every path below exactly as it was.
+ */
+let isolationOrigin = null
+function sameIsoOrigin(u) {
+  try {
+    return new URL(u).origin === new URL(isolationOrigin).origin
+  } catch (_e) {
+    return false
+  }
+}
+
 self.addEventListener('install', () => {
   self.skipWaiting()
 })
@@ -57,6 +73,9 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'tower:ads') {
     adsBlocked = Boolean(event.data.blocked)
   }
+  if (event.data && event.data.type === 'tower:isolation') {
+    isolationOrigin = event.data.allowedOrigin || null
+  }
 })
 
 /** Ask an open page for the credentials; give up quietly after a moment. */
@@ -69,6 +88,7 @@ async function askAPage() {
     channel.port1.onmessage = (reply) => {
       if (reply.data && reply.data.type === 'tower:credentials') {
         credentials = reply.data.credentials || credentials
+        if ('isolationOrigin' in reply.data) isolationOrigin = reply.data.isolationOrigin || null
       }
       clearTimeout(timer)
       resolve()
@@ -98,6 +118,12 @@ self.addEventListener('fetch', (event) => {
   if (!STREAM_PATH.test(path) && !TEASER_FILE_PATH.test(path) && !SUBTITLE_PATH.test(path)) return
   if (request.headers.has('Authorization')) return
 
+  // Under isolation, never attach credentials to anything but the pinned origin.
+  if (isolationOrigin && !sameIsoOrigin(request.url)) {
+    event.respondWith(new Response('blocked by isolation', { status: 502, statusText: 'isolation' }))
+    return
+  }
+
   event.respondWith(
     (async () => {
       if (!credentials.token) await askAPage()
@@ -118,8 +144,15 @@ self.addEventListener('fetch', (event) => {
             mode: 'cors',
             credentials: 'omit',
             cache: 'no-store',
+            redirect: isolationOrigin ? 'manual' : 'follow',
           }),
         )
+        if (
+          isolationOrigin &&
+          (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400))
+        ) {
+          return new Response('redirect blocked by isolation', { status: 502, statusText: 'isolation' })
+        }
         return response
       } catch (cause) {
         // A rejected promise here reaches the page as a bare network error
