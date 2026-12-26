@@ -9,14 +9,22 @@
  * request the page makes passes through `fetch` below, and the ones for a
  * stream go out again with the header on.
  *
- * It does nothing else. No caching, no offline page. Requests that are not
- * for a stream are not touched, and a stream request that already carries a
- * header (the music player's own fetches) is passed through as it is.
- *
- * The credentials are held in memory and sent by the page — on registration,
- * whenever the session changes, and on request when this worker has been
- * restarted and forgotten them, which browsers do without notice.
+ * It also keeps the app shell fresh. GitHub Pages serves index.html with a
+ * ten-minute max-age and no way to override it, so a returning browser can
+ * pin an old index.html that names JavaScript bundles no longer deployed —
+ * the "loads the old version" bug. The navigation handler below answers every
+ * page load network-first: it fetches a fresh index.html, caches it as an
+ * offline fallback, and only reaches for the cached copy when the network is
+ * gone. Hashed /assets/* bundles are left to the browser's own cache (their
+ * names change every build, so a stale name is never requested twice). On
+ * activation, caches from an older BUILD_VERSION are deleted. Nothing here
+ * touches localStorage, tokens, guest identity or preferences — only the
+ * HTTP document cache.
  */
+
+const BUILD_VERSION = '20261226225241-0cb3c83b'
+const SHELL_CACHE = 'tower-shell-' + BUILD_VERSION
+const DOC_FALLBACK = '/index.html'
 
 const STREAM_PATH = /\/api\/media\/.+\/stream(\/|$|\?)/
 /** A teaser clip's own file route — same auth requirement, same range-serving. */
@@ -61,9 +69,21 @@ self.addEventListener('install', () => {
 })
 
 self.addEventListener('activate', (event) => {
-  // Take over open pages straight away, so the first visit's video plays
-  // without a reload.
-  event.waitUntil(self.clients.claim())
+  event.waitUntil(
+    (async () => {
+      // Drop any app-shell cache left by an earlier build, so a new version
+      // never serves a stale index.html out of an old bucket.
+      const names = await self.caches.keys()
+      await Promise.all(
+        names
+          .filter((name) => name.startsWith('tower-shell-') && name !== SHELL_CACHE)
+          .map((name) => self.caches.delete(name)),
+      )
+      // Take over open pages straight away, so the first visit's video plays
+      // without a reload.
+      await self.clients.claim()
+    })(),
+  )
 })
 
 self.addEventListener('message', (event) => {
@@ -97,8 +117,40 @@ async function askAPage() {
   })
 }
 
+/*
+ * Network-first for the app shell. Always try the network so a new build's
+ * index.html wins the moment it is deployed; fall back to the last good copy
+ * only when offline. `cache: 'reload'` bypasses the browser's HTTP disk cache
+ * for this one request, which is exactly the stale index.html the bug is about.
+ */
+async function networkFirstDocument(request) {
+  const cache = await self.caches.open(SHELL_CACHE)
+  try {
+    const fresh = await fetch(request.url, { cache: 'reload', credentials: 'same-origin' })
+    if (fresh && fresh.ok) {
+      cache.put(DOC_FALLBACK, fresh.clone())
+    }
+    return fresh
+  } catch (_e) {
+    const cached = await cache.match(DOC_FALLBACK)
+    if (cached) return cached
+    return new Response('Offline and no cached page available.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain' },
+    })
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request
+
+  // App-shell navigations get the fresh index.html, network-first. Hashed
+  // /assets/* bundles are intentionally left to the browser cache.
+  if (request.mode === 'navigate') {
+    event.respondWith(networkFirstDocument(request))
+    return
+  }
+
   const adUrl = (() => {
     try {
       return AD_HOSTS.test(new URL(request.url).hostname)
