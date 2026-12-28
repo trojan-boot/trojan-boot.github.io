@@ -22,7 +22,7 @@
  * HTTP document cache.
  */
 
-const BUILD_VERSION = '20261228123915-9f5ea8a6'
+const BUILD_VERSION = '20261228210747-7719caa9'
 const SHELL_CACHE = 'tower-shell-' + BUILD_VERSION
 const DOC_FALLBACK = '/index.html'
 
