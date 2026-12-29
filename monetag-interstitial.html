@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Sponsored</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #000;
+      color: #8a8f99;
+      font: 12px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow: hidden;
+    }
+    .mt-note {
+      position: fixed;
+      left: 0; right: 0; bottom: 12px;
+      text-align: center;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      opacity: .45;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="mt-note">Advertisement</div>
+  <!--
+    SOURCE OF TRUTH for ZONE/SRC is src/config.ts (TOWER.ads.monetag). They are
+    hardcoded here ON PURPOSE: this page accepts NO query parameters, so a crafted
+    ?src=/?zone= URL cannot inject a foreign script (reflected-XSS). This page is
+    framed by MonetagInterstitialHost in a sandbox="allow-scripts" iframe (opaque
+    origin). If the zone id or tag host ever changes in config.ts, change it here.
+  -->
+  <script>
+    (function () {
+      var ZONE = '322363';
+      var SRC = 'https://quge5.com/88/tag.min.js';
+      function tell(kind) {
+        try { parent.postMessage('monetag-interstitial:' + kind, '*'); } catch (e) {}
+      }
+      try {
+        var s = document.createElement('script');
+        s.src = SRC;
+        s.async = true;
+        s.setAttribute('data-zone', ZONE);
+        s.setAttribute('data-cfasync', 'false');
+        s.onerror = function () { tell('error'); };
+        s.onload = function () { tell('loaded'); };
+        document.head.appendChild(s);
+        tell('ready');
+      } catch (e) {
+        tell('error');
+      }
+    })();
+  </script>
+</body>
+</html>
