@@ -22,7 +22,7 @@
  * HTTP document cache.
  */
 
-const BUILD_VERSION = '20261229193237-74ddada4'
+const BUILD_VERSION = '20270101211550-4740330d'
 const SHELL_CACHE = 'tower-shell-' + BUILD_VERSION
 const DOC_FALLBACK = '/index.html'
 
@@ -33,20 +33,6 @@ const TEASER_FILE_PATH = /\/api\/media\/items\/[^/]+\/teasers\/[^/]+\/file(\/|$|
 const SUBTITLE_PATH = /\/api\/media\/items\/[^/]+\/subtitles\/\d+(\/|$|\?)/
 
 let credentials = { token: null, profileId: null }
-
-/*
- * Ad kill switch. Removing the ad tag from the DOM cannot unload the code it
- * already ran -- the MultiTag loader injects a SECOND-STAGE <script> (observed:
- * quge5.com -> e2ertt.com) that keeps running, carries its own MutationObserver,
- * and simply re-creates whatever the page-side guard sweeps away. Code already
- * in memory cannot be stopped, but it still has to reach the network for every
- * creative it wants to show -- and that it has to do through here.
- *
- * So while any player is on screen the page sets this flag and every request to
- * an ad host is answered with 204. Nothing to render, nothing to inject.
- */
-const AD_HOSTS = /(^|\.)(quge5|e2ertt|uplcm|monetag|propellerads|profitableratecpm)\.com$/i
-let adsBlocked = false
 
 /*
  * PHASE 9.9A.2 ISOLATION (staging only). When the page tells us an isolated
@@ -89,9 +75,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'tower:credentials') {
     credentials = event.data.credentials || { token: null, profileId: null }
-  }
-  if (event.data && event.data.type === 'tower:ads') {
-    adsBlocked = Boolean(event.data.blocked)
   }
   if (event.data && event.data.type === 'tower:isolation') {
     isolationOrigin = event.data.allowedOrigin || null
@@ -151,19 +134,6 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  const adUrl = (() => {
-    try {
-      return AD_HOSTS.test(new URL(request.url).hostname)
-    } catch (_e) {
-      return false
-    }
-  })()
-  // Checked before the GET filter on purpose: a tag's beacons and creative
-  // fetches are not all GETs, and while a player is up none of them may pass.
-  if (adsBlocked && adUrl) {
-    event.respondWith(new Response(null, { status: 204, statusText: 'ad blocked during playback' }))
-    return
-  }
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   const path = url.pathname + url.search
